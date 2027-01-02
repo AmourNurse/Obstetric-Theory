@@ -49,6 +49,15 @@ header.top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .chip{background:var(--chip);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:650;color:var(--muted)}
 .chip.n{background:var(--brand);color:#fff}
 .flag{background:var(--warnbg);color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.markbtn{margin-right:auto;display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:3px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.markbtn:hover{border-color:var(--brand);color:var(--brand)}
+.markbtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.mrow{display:flex;gap:10px;align-items:flex-start;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink);font:inherit;width:100%}
+.mrow:hover{border-color:var(--brand)}
+.mrow .n{background:var(--brand);color:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;flex:0 0 auto}
+.mrow .q{font-size:13.5px;line-height:1.55;font-weight:600;flex:1}
+.mhead{font-size:12.5px;color:var(--muted);font-weight:700;margin:14px 0 7px;text-align:right}
+.mempty{font-size:13.5px;color:var(--muted);text-align:right;line-height:1.8;padding:10px 2px}
 .qtext{font-size:17px;line-height:1.55;font-weight:600;margin:0 0 12px}
 .qtext mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 2px}
 .arline{font-size:14px;line-height:1.8;color:var(--muted);direction:rtl;text-align:right;background:var(--chip);border-radius:10px;padding:8px 11px;margin:0 0 12px}
@@ -175,6 +184,7 @@ const SRC={samia:['بنك د. سامية','background:#e7f2ea;color:#1f6b45;font
 /* tf items already carry True/False options and A/B answers */
 function ansLabel(it){ return it.k==='tf' ? (it.ans==='A'?'True':'False') : it.ans; }
 const DUAS=[
+ {l:'دعاء تثبيت المعلومات',t:'اللهم إني استودعتك ما قرأت وما حفظت وما فهمت فردّه إليّ وقت حاجتي إليه ولا تجعلني أنساه يا رب العالمين.'},
  {l:'دعاء الفهم والتوفيق',t:'اللهم افتح عليّ فتوح العارفين وارزقني فهم النبيين وحفظ المرسلين وإلهام الملائكة المقربين.'},
  {l:'دعاء عدم النسيان',t:'اللهم ذكّرني منه ما نسيت وعلّمني منه ما جهلت وارزقني حسن الفهم وسرعة الإجابة.'},
  {l:'دعاء البركة في المذاكرة',t:'اللهم بارك لي في وقتي وجهدي واجعل كل معلومة ذاكرتها حاضرة في ذهني وقت الامتحان.'},
@@ -190,7 +200,8 @@ const MODES=[
  {id:'study',b:'Study',s:'تختار، وتشوف الإجابة والكلمة الدالة على طول.'},
  {id:'exam',b:'Exam',s:'وقت شغال، ومفيش أي كشف غير لما تخلص.'},
  {id:'reveal',b:'Reveal',s:'الإجابة والكلمة الدالة ظاهرة من الأول.'},
- {id:'review',b:'Review flagged',s:'الأسئلة المتعلمة «راجعها» واللي غلطت فيها.'}
+ {id:'review',b:'Review flagged',s:'الأسئلة المتعلمة «راجعها» واللي غلطت فيها.'},
+ {id:'marked',b:'Marked',s:'الأسئلة اللي علّمتها بنفسك ★ ترجع لها وقت ما تحب — دي غير قايمة الغلط.'}
 ];
 let S={screen:'home',mode:'study',topic:null,queue:[],idx:0,picks:{},startedAt:0,endsAt:0,done:false};
 let arOn=false,timerH=null,pendResume=null;
@@ -216,6 +227,21 @@ function markWrong(it,ok){
 function wrongIds(topic){
   const w=wrongAll();
   const keys = topic? Object.keys(w[topic]||{}) : Object.keys(w).reduce((a,k)=>a.concat(Object.keys(w[k]||{})),[]);
+  const set=new Set(keys);
+  return ITEMS.filter(i=>set.has(i.id)).map(i=>i.id);
+}
+function markedAll(){return read('-mark',{})}
+function isMarked(it){const m=markedAll();return !!(m[it.t]&&m[it.t][it.id])}
+function toggleMark(it){
+  const m=markedAll(); const set=m[it.t]||(m[it.t]={});
+  if(set[it.id]) delete set[it.id]; else set[it.id]=1;
+  if(!Object.keys(set).length) delete m[it.t];
+  store('-mark',m);
+}
+function markedCount(t){return Object.keys(markedAll()[t]||{}).length}
+function markedIds(topic){
+  const m=markedAll();
+  const keys = topic? Object.keys(m[topic]||{}) : Object.keys(m).reduce((a,k)=>a.concat(Object.keys(m[k]||{})),[]);
   const set=new Set(keys);
   return ITEMS.filter(i=>set.has(i.id)).map(i=>i.id);
 }
@@ -255,6 +281,7 @@ function countsOf(lid){
 function renderHome(){
   renderModes();
   const host=$('topics'); host.innerHTML='';
+  if(S.mode==='marked'){ renderMarkedList(host); return; }
   TOPICS.forEach(t=>{
     const n=countsOf(t.id), last=lastOf(t.id);
     const b=document.createElement('button'); b.className='topic';
@@ -280,6 +307,33 @@ function renderHome(){
   host.appendChild(all);
 }
 
+function renderMarkedList(host){
+  const any=TOPICS.some(t=>markedCount(t.id)>0);
+  if(!any){
+    const d=document.createElement('div'); d.className='mempty';
+    d.innerHTML='لسه مفيش أسئلة علّمتها. في أي سؤال، دوس <b>☆ راجعها</b> اللي جنب السؤال، وهتلاقيه هنا.';
+    host.appendChild(d); return;
+  }
+  TOPICS.forEach(t=>{
+    const n=markedCount(t.id); if(!n) return;
+    const hd=document.createElement('div'); hd.className='mhead';
+    hd.innerHTML=`${t.no}. ${esc(t.en)} · <span dir="rtl">${t.ar}</span> · <span dir="ltr">${n}</span>`;
+    host.appendChild(hd);
+    const ids=markedIds(t.id);
+    ids.forEach((id,i)=>{
+      const it=ITEMS.find(x=>x.id===id); if(!it) return;
+      const b=document.createElement('button'); b.className='mrow';
+      b.innerHTML=`<span class="n">${i+1}</span><span class="q" dir="ltr">${esc(it.q)}</span>`;
+      b.onclick=()=>openMarked(t.id,id);
+      host.appendChild(b);
+    });
+  });
+}
+function openMarked(topic,id){
+  start('marked',topic);
+  const k=S.queue.indexOf(id); if(k>-1){ S.idx=k; renderQ(); }
+}
+
 function openEssay(lid){
   const l=TMAP[lid]; if(!l) return;
   const h=$('essaylist'); h.innerHTML='';
@@ -302,6 +356,7 @@ function queueFor(mode,topic){
     return out;
   }
   if(mode==='retry'){ return wrongIds(topic).map(id=>ITEMS.find(i=>i.id===id)).filter(Boolean); }
+  if(mode==='marked'){ const set=new Set(markedIds(topic==='all'?null:topic)); return ITEMS.filter(i=>set.has(i.id)); }
   return topic==='all'?ITEMS.slice():(BY[topic]||[]).slice();
 }
 function startTopic(topic){
@@ -324,7 +379,7 @@ function doFresh(){ $('resume').classList.add('hidden'); start(S.mode,pendResume
 
 function start(mode,topic){
   const q=queueFor(mode,topic);
-  if(!q.length){ alert(mode==='review'?'مفيش أسئلة متعلّمة «راجعها» ولا غلط لسه':'مفيش أسئلة في القسم ده'); return; }
+  if(!q.length){ alert(mode==='review'?'مفيش أسئلة متعلّمة «راجعها» ولا غلط لسه':(mode==='marked'?'لسه مفيش أسئلة علّمتها ★ في القسم ده':'مفيش أسئلة في القسم ده')); return; }
   S={screen:'quiz',mode,topic,queue:q.map(i=>i.id),idx:0,picks:{},startedAt:Date.now(),endsAt:mode==='exam'?Date.now()+30*60000:0,done:false};
   arOn=false; $('btnAr').setAttribute('aria-pressed','false');
   $('timer').classList.toggle('hidden',mode!=='exam');
@@ -366,12 +421,24 @@ function renderQ(){
   $('progbar').style.width=Math.round(S.idx/S.queue.length*100)+'%';
 
   const card=document.createElement('div'); card.className='card';
-  const answered = live() && (S.picks[it.id]!==undefined || S.mode==='reveal');
+  const answered = live() && (S.picks[it.id]!==undefined || S.mode==='reveal' || S.mode==='marked');
   const head=document.createElement('div'); head.className='qhead';
   head.innerHTML=`<span class="chip n">${S.mode==='retry'?'إعادة':S.idx+1}</span><span class="chip" dir="rtl">${KIND[it.k]}</span>`+
     ``+(function(){var m=SRC[it.src]||['',''] ;return `<span class="chip" dir="rtl" style="${m[1]}">${m[0]}</span>`})()+
     (t?`<span class="chip">${t.page}</span>`:'')+
     (it.flag?`<span class="flag" dir="rtl">راجعها</span>`:'');
+  const mbtn=document.createElement('button'); mbtn.type='button';
+  mbtn.className='markbtn'+(isMarked(it)?' on':'');
+  mbtn.innerHTML=(isMarked(it)?'★':'☆')+' <span dir="rtl">'+(isMarked(it)?'معلّمة':'راجعها')+'</span>';
+  mbtn.title='علّم السؤال عشان ترجع له بعدين';
+  mbtn.onclick=(e)=>{ e.preventDefault(); e.stopPropagation();
+    const was=isMarked(it); toggleMark(it);
+    if(!was||!isMarked(it)){
+      if(S.mode==='marked'&&was){ const k=S.queue.indexOf(it.id); if(k>-1){ S.queue.splice(k,1); if(S.idx>=S.queue.length) S.idx=Math.max(0,S.queue.length-1); } }
+    }
+    renderQ();
+  };
+  head.appendChild(mbtn);
   card.appendChild(head);
 
   if(it.sub){const sb=document.createElement('p');sb.style.cssText='margin:0 0 6px;font-size:13px;color:var(--muted)';sb.textContent=it.sub;card.appendChild(sb)}
@@ -420,8 +487,8 @@ function renderQ(){
     prev.onclick=()=>{S.idx--;renderQ();savePos()}; row.appendChild(prev);
   }
   const next=document.createElement('button'); next.className='btn primary';
-  next.textContent = S.idx+1<S.queue.length?'Next':'Finish';
-  next.onclick=()=>{ if(S.idx+1<S.queue.length){S.idx++;renderQ();savePos()} else { if(S.mode==='exam'&&!confirm('تسلّم الامتحان وتشوف النتيجة؟')) return; finish(); } };
+  next.textContent = S.idx+1<S.queue.length?'Next':(S.mode==='marked'?'خلصت':'Finish');
+  next.onclick=()=>{ if(S.idx+1<S.queue.length){S.idx++;renderQ();savePos()} else { if(S.mode==='marked'){ goHome(); return; } if(S.mode==='exam'&&!confirm('تسلّم الامتحان وتشوف النتيجة؟')) return; finish(); } };
   row.appendChild(next);
   host.appendChild(row);
   if(S.mode!=='exam') next.focus({preventScroll:true});
@@ -434,6 +501,7 @@ function savePos(){
 
 function finish(){
   clearInterval(timerH); S.done=true;
+  if(S.mode==='marked'){ goHome(); return; }
   let right=0,total=0,mist=0;
   S.queue.forEach(id=>{
     const it=ITEMS.find(i=>i.id===id); total+=pts(it);
@@ -446,8 +514,7 @@ function finish(){
   $('resLine').innerHTML=`<span dir="ltr">${esc(nm)}</span><br><span dir="rtl">${right} من ${total} درجة</span>`;
   $('resWrong').innerHTML = mist? `<span dir="rtl" style="color:var(--bad);font-weight:700">${mist} سؤال غلط — اتحفظوا في «راجع الغلط»</span>` : `<span dir="rtl" style="color:var(--ok);font-weight:700">كلهم صح</span>`;
   $('resDuas').innerHTML=DUAS.map(d=>`<div class="duablock"><div class="lbl">${d.l}</div><div class="txt">${d.t}</div></div>`).join('')+'<div class="ayah" style="margin:12px 0 0">﴿رَبِّ زِدْنِي عِلْمًا﴾</div>';
-  saveResult(S.topic,pct,right,total,mist);
-  clearPos(S.topic);
+  if(S.mode!=='marked'){ saveResult(S.topic,pct,right,total,mist); clearPos(S.topic); }
   show('result');
 }
 
