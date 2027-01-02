@@ -21,6 +21,13 @@ header.top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
 .duacard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin-bottom:14px;box-shadow:var(--shadow)}
 .duacard .dua{font-size:13.5px;line-height:1.8;color:var(--ink);text-align:right}
+.duacard .ayah{text-align:center;font-size:15px;color:var(--brand);margin:0 0 9px;font-weight:700;letter-spacing:.2px}
+.duacard .dua.main{font-size:15.5px;line-height:1.95;font-weight:600;text-align:center}
+.duacard .dua.sub{font-size:12.5px;line-height:1.85;color:var(--muted);text-align:right;margin-top:11px;padding-top:9px;border-top:1px dashed var(--line)}
+.duablock{margin:0 0 11px}
+.duablock:last-child{margin-bottom:0}
+.duablock .lbl{font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:2px;text-align:right}
+.duablock .txt{font-size:14px;line-height:1.9;text-align:right;color:var(--ink)}
 .secthead{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px;font-weight:700}
 .mode{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink);font-family:inherit;width:100%;margin-bottom:9px}
 .mode b{font-size:15px}
@@ -84,11 +91,11 @@ a.tlink{color:var(--brand);font-weight:650;text-decoration:none}
     <div class="spacer"></div>
     <button class="iconbtn" id="themebtn" onclick="toggleTheme()" title="Theme" aria-label="Theme">☾</button>
   </header>
-  <p class="sub">نساء وتوليد · نظري — Obstetric &amp; Gynecologic Nursing Theory · ٣٣٨ سؤال في ١٥ محاضرة</p>
+  <p class="sub">نساء وتوليد · نظري — Obstetric &amp; Gynecologic Nursing Theory · ٣٢٩ سؤال في ١٥ محاضرة</p>
 
   <!-- HOME -->
   <div id="screen-home">
-    <div class="duacard"><div class="dua">اللهم إني توكلت عليك، وفوضت أمري إليك، لا ملجأ ولا منجى منك إلا إليك، اللهم افتح عليّ فتوح العارفين، وعلّمني ما ينفعني، وانفعني بما علمتني، وذكّرني ما نسيت، ويسّر لي الإجابة، وارزقني التوفيق والسداد.</div></div>
+    <div class="duacard"><div class="ayah">﴿رَبِّ زِدْنِي عِلْمًا﴾</div><div class="dua main">اللهم إني بذلت جهدي وأنت تعلم ضعفي فاجبر تقصيري ووفقني لما تحب وترضى ولا تضيع لي تعبًا ولا مجهودًا وارزقني فرحة النجاح والتفوق.</div><div class="dua sub">اللهم إني توكلت عليك، وفوضت أمري إليك، لا ملجأ ولا منجى منك إلا إليك، اللهم افتح عليّ فتوح العارفين، وعلّمني ما ينفعني، وانفعني بما علمتني، وذكّرني ما نسيت، ويسّر لي الإجابة، وارزقني التوفيق والسداد.</div></div>
     <h2 class="secthead">Choose a mode</h2>
     <div id="modes"></div>
     <h2 class="secthead">Pick a topic</h2>
@@ -126,7 +133,7 @@ a.tlink{color:var(--brand);font-weight:650;text-decoration:none}
       <div id="resLine" style="color:var(--muted);margin-top:6px"></div>
       <div id="resWrong" style="margin-top:10px;font-size:14px"></div>
     </div>
-    <div class="duacard"><div class="dua" id="resDua"></div></div>
+    <div class="duacard" id="resDuas"></div>
     <div class="row">
       <button class="btn primary" id="btnRedo" onclick="redoWrong()">راجع الغلط</button>
       <button class="btn ghost" onclick="goHome()">الرجوع للمواضيع</button>
@@ -167,6 +174,12 @@ const SRC={samia:['بنك د. سامية','background:#e7f2ea;color:#1f6b45;font
            add:['مضافة — متوقعة','background:#fdf1dd;color:#8a5a12;font-weight:700']};
 /* tf items already carry True/False options and A/B answers */
 function ansLabel(it){ return it.k==='tf' ? (it.ans==='A'?'True':'False') : it.ans; }
+const DUAS=[
+ {l:'دعاء الفهم والتوفيق',t:'اللهم افتح عليّ فتوح العارفين وارزقني فهم النبيين وحفظ المرسلين وإلهام الملائكة المقربين.'},
+ {l:'دعاء عدم النسيان',t:'اللهم ذكّرني منه ما نسيت وعلّمني منه ما جهلت وارزقني حسن الفهم وسرعة الإجابة.'},
+ {l:'دعاء البركة في المذاكرة',t:'اللهم بارك لي في وقتي وجهدي واجعل كل معلومة ذاكرتها حاضرة في ذهني وقت الامتحان.'},
+ {l:'دعاء جميل تختم بيه',t:'اللهم إني بذلت جهدي وأنت تعلم ضعفي فاجبر تقصيري ووفقني لما تحب وترضى ولا تضيع لي تعبًا ولا مجهودًا وارزقني فرحة النجاح والتفوق.'}
+];
 const AYAT=[
  {t:'﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾',c:'سورة طه · الآية ١١٤'},
  {t:'﴿يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ﴾',c:'سورة المجادلة · الآية ١١'},
@@ -432,8 +445,7 @@ function finish(){
   const nm=S.topic==='all'?'كل المواضيع':(TMAP[S.topic]?TMAP[S.topic].en:'');
   $('resLine').innerHTML=`<span dir="ltr">${esc(nm)}</span><br><span dir="rtl">${right} من ${total} درجة</span>`;
   $('resWrong').innerHTML = mist? `<span dir="rtl" style="color:var(--bad);font-weight:700">${mist} سؤال غلط — اتحفظوا في «راجع الغلط»</span>` : `<span dir="rtl" style="color:var(--ok);font-weight:700">كلهم صح</span>`;
-  const a=AYAT[Math.floor(Math.random()*AYAT.length)];
-  $('resDua').innerHTML=`<div style="text-align:center">${a.t}<div style="font-size:12px;color:var(--muted);margin-top:4px">${a.c}</div></div>`;
+  $('resDuas').innerHTML=DUAS.map(d=>`<div class="duablock"><div class="lbl">${d.l}</div><div class="txt">${d.t}</div></div>`).join('')+'<div class="ayah" style="margin:12px 0 0">﴿رَبِّ زِدْنِي عِلْمًا﴾</div>';
   saveResult(S.topic,pct,right,total,mist);
   clearPos(S.topic);
   show('result');
